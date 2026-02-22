@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import * as fs from "node:fs";
+import {execSync} from "child_process";
 
 async function main() {
     const [, , flag, prompt] = process.argv;
