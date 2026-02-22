@@ -48,7 +48,21 @@ async function main() {
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
+    const message = response.choices[0].message;
 
+    if (message.tool_calls && message.tool_calls.length > 0) {
+        // handle tool call
+        const toolCall = message.tool_calls[0];
+        if (toolCall.type === "function" && toolCall.function) {
+            const functionName = toolCall.function.name;
+            const functionArgs = toolCall.function.arguments;
+            console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
+        } else {
+            console.log("Unknown tool call type or missing function details");
+        }
+    } else {
+        console.log(message.content);
+    }
   // TODO: Uncomment the lines below to pass the first stage
    console.log(response.choices[0].message.content);
 }
