@@ -58,7 +58,7 @@ async function main() {
             const functionName = toolCall.function.name;
             const functionArgs = toolCall.function.arguments;
             const args = JSON.parse(functionArgs);
-            console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
+            //console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
             const content = fs.readFileSync(args.file_path, 'utf8');
             console.log(content);
         } else {
