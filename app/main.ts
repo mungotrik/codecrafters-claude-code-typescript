@@ -18,56 +18,74 @@ async function main() {
     apiKey: apiKey,
     baseURL: baseURL,
   });
+    const tools = [
+        {
+            type: "function",
+            function: {
+                name: "Read",
+                description: "Read and return the contents of a file",
+                parameters: {
+                    type: "object",
+                    properties: {
+                        file_path: {
+                            type: "string",
+                            description: "The path to the file to read",
+                        },
+                    },
+                    required: ["file_path"],
+                },
+            },
+        },
+    ];
 
-  const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
-    messages: [{ role: "user", content: prompt }],
-      tools: [
-          {
-              "type": "function",
-              "function": {
-                  "name": "Read",
-                  "description": "Read and return the contents of a file",
-                  "parameters": {
-                      "type": "object",
-                      "properties": {
-                          "file_path": {
-                              "type": "string",
-                              "description": "The path to the file to read"
-                          }
-                      },
-                      "required": ["file_path"]
-                  }
-              }
-          }
-      ],
-  });
+    const messages: Array<{
+        role: "user" | "assistant" | "tool";
+        content?: string;
+        tool_call_id?: string;
+    }> = [{ role: "user", content: prompt }];
+    while(true){
+        const response = await client.chat.completions.create({
+            model: "anthropic/claude-haiku-4.5",
+            messages: messages,
+            tools:tools,
+        });
 
-  if (!response.choices || response.choices.length === 0) {
-    throw new Error("no choices in response");
-  }
-
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
-    const message = response.choices[0].message;
-
-    if (message.tool_calls && message.tool_calls.length > 0) {
-        // handle tool call
-        const toolCall = message.tool_calls[0];
-        if (toolCall.type === "function" && toolCall.function) {
-            const functionName = toolCall.function.name;
-            const functionArgs = toolCall.function.arguments;
-            const args = JSON.parse(functionArgs);
-            //console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
-            const content = fs.readFileSync(args.file_path, 'utf8');
-            console.log(content);
-        } else {
-            console.log("Unknown tool call type or missing function details");
+        if (!response.choices || response.choices.length === 0) {
+            throw new Error("no choices in response");
         }
-    } else {
-        console.log(message.content);
-    }
 
+        // You can use print statements as follows for debugging, they'll be visible when running tests.
+        console.error("Logs from your program will appear here!");
+        const choice = response.choices[0];
+        const message = choice.message;
+        messages.push({
+            role: "assistant",
+            content: message.content ?? null,
+            ...(message.tool_calls ? { tool_calls: message.tool_calls } : {}),
+        });
+        if (message.tool_calls && message.tool_calls.length > 0) {
+            // handle tool call
+
+            for (const toolCall of message.tool_calls) {
+                const functionName = toolCall.function.name;
+                const args = JSON.parse(toolCall.function.arguments);
+
+                if (functionName === "Read") {
+                    const fileContent = fs.readFileSync(args.file_path, "utf-8");
+                    messages.push({
+                        role: "tool",
+                        tool_call_id: toolCall.id,
+                        content: fileContent,
+                    });
+                }
+            }
+            continue;
+        }
+            if (message.content) {
+                console.log(message.content);
+            }
+            break;
+    }
 }
 
 main();
