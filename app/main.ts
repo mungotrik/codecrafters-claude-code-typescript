@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import * as fs from "node:fs";
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -57,14 +58,14 @@ async function main() {
             const functionName = toolCall.function.name;
             const functionArgs = toolCall.function.arguments;
             console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
+            fs.readFileSync(functionArgs.file_path, 'utf8')
         } else {
             console.log("Unknown tool call type or missing function details");
         }
     } else {
         console.log(message.content);
     }
-  // TODO: Uncomment the lines below to pass the first stage
-   console.log(response.choices[0].message.content);
+
 }
 
 main();
