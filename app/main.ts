@@ -55,6 +55,22 @@ async function main() {
                     }
                 }
             }
+        }, {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    }
+                }
+            }
         }
     ];
 
@@ -82,33 +98,41 @@ async function main() {
         });
         if (message.tool_calls && message.tool_calls.length > 0) {
             for (const toolCall of message.tool_calls) {
+                if (!toolCall.function) continue;
                 const functionName = toolCall.function.name;
                 const args = JSON.parse(toolCall.function.arguments);
 
-                if (functionName === "Read") {
-                    const fileContent = fs.readFileSync(args.file_path, "utf-8");
-                    messages.push({
-                        role: "tool",
-                        tool_call_id: toolCall.id,
-                        content: fileContent,
-                    });
-                } else if (functionName === "Write") {
-                    fs.writeFileSync(args.file_path, args.content, "utf-8");
-                    messages.push({
-                        role: "tool",
-                        tool_call_id: toolCall.id,
-                        content: `Content written to ${args.file_path}`,
-                    });
+                try {
+                    let content: string;
 
+                    if (functionName === "Read") {
+                        content = fs.readFileSync(args.file_path, "utf-8");
+                    } else if (functionName === "Write") {
+                        fs.writeFileSync(args.file_path, args.content, "utf-8");
+                        content = "File written successfully";
+                    } else if (functionName === "Bash") {
+                        content = execSync(args.command, {encoding: "utf-8"});
+                    } else {
+                        content = `Unknown tool: ${functionName}`;
+                    }
+
+                    messages.push({
+                        role: "tool",
+                        tool_call_id: toolCall.id,
+                        content,
+                    });
+                } catch (error) {
+                    messages.push({
+                        role: "tool",
+                        tool_call_id: toolCall.id,
+                        content: `Error executing ${functionName}: ${error instanceof Error ? error.message : String(error)}`,
+                    });
                 }
             }
-            continue;
-        }
-        if (message.content) {
+        } else {
             console.log(message.content);
+            break;
         }
-        break;
-
     }
 }
 
