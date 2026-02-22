@@ -57,8 +57,10 @@ async function main() {
         if (toolCall.type === "function" && toolCall.function) {
             const functionName = toolCall.function.name;
             const functionArgs = toolCall.function.arguments;
+            const args = JSON.parse(functionArgs);
             console.log(`Tool call: ${functionName} with arguments ${JSON.stringify(functionArgs)}`);
-            fs.readFileSync(functionArgs.file_path, 'utf8')
+            const content = fs.readFileSync(args.file_path, 'utf8');
+            console.log(content);
         } else {
             console.log("Unknown tool call type or missing function details");
         }
